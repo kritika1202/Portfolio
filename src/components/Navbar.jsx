@@ -1,133 +1,60 @@
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { HiMenuAlt3, HiX } from 'react-icons/hi'
+import { useEffect, useState } from 'react'
+import { motion, useScroll, useSpring } from 'framer-motion'
+import { FiArrowUpRight, FiMenu, FiX } from 'react-icons/fi'
 
 const LINKS = [
-  { label: 'About',      href: '#about'      },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Projects',   href: '#projects'   },
-  { label: 'Connect',    href: '#connect'    },
+  { label: 'Home', id: 'hero' },
+  { label: 'About', id: 'about' },
+  { label: 'Experience', id: 'experience' },
+  { label: 'Projects', id: 'projects' },
 ]
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState('')
+  const [active, setActive] = useState('hero')
+  const { scrollYProgress } = useScroll()
+  const progress = useSpring(scrollYProgress, { stiffness: 250, damping: 35 })
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 40)
-      const sections = LINKS.map((l) => l.href.slice(1))
-      for (const id of [...sections].reverse()) {
-        const el = document.getElementById(id)
-        if (el && window.scrollY >= el.offsetTop - 120) {
-          setActive(id)
-          break
-        }
-      }
+    const sections = document.querySelectorAll('main > section')
+    function updateSection() {
+      const current = Array.from(sections).findLast(section => section.getBoundingClientRect().top <= 110)
+      setActive(current?.id ?? 'hero')
     }
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
+    updateSection()
+    window.addEventListener('scroll', updateSection, { passive: true })
+    return () => window.removeEventListener('scroll', updateSection)
   }, [])
 
   return (
-    <motion.nav
-      initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6, ease: 'easeOut' }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? 'glass shadow-lg shadow-brand-600/10' : 'bg-transparent'
-      }`}
-    >
-      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-        <motion.a
-          href="#hero"
-          whileHover={{ scale: 1.05 }}
-          className="flex items-center gap-2 group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-500 to-accent flex items-center justify-center text-white font-bold text-sm font-mono shadow-lg">
-            KC
-          </div>
-          <span className="text-white font-semibold hidden sm:block group-hover:text-brand-300 transition-colors">
-            Kritika
-          </span>
-        </motion.a>
-
-        <ul className="hidden md:flex items-center gap-1">
-          {LINKS.map(({ label, href }) => {
-            const id = href.slice(1)
-            return (
-              <li key={label}>
-                <a
-                  href={href}
-                  className={`relative px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    active === id
-                      ? 'text-brand-300'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {active === id && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      className="absolute inset-0 rounded-md bg-brand-500/15"
-                    />
-                  )}
-                  <span className="relative z-10">{label}</span>
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-
-        <a
-          href="#connect"
-          className="hidden md:inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-brand-500 to-accent text-white text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg shadow-brand-600/25"
-        >
-          Hire Me
+    <header onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }} onKeyDown={event => {
+      if (event.key === 'Escape') setOpen(false)
+    }}>
+      <nav className="wrap" aria-label="Main navigation">
+        <a href="#hero" className="brand" onClick={() => setOpen(false)}>
+          <img src="/favicon.svg" width="34" height="34" alt="" />
+          Kritika
         </a>
-
-        <button
-          onClick={() => setOpen(!open)}
-          className="md:hidden p-2 text-gray-300 hover:text-white"
-          aria-label="Toggle menu"
-        >
-          {open ? <HiX size={24} /> : <HiMenuAlt3 size={24} />}
+        <button className="menu-toggle" aria-label="Toggle menu" aria-controls="nav-links"
+          aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? <FiX /> : <FiMenu />}
         </button>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden glass border-t border-brand-500/20"
-          >
-            <ul className="px-6 py-4 flex flex-col gap-2">
-              {LINKS.map(({ label, href }) => (
-                <li key={label}>
-                  <a
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    className="block py-2 text-gray-300 hover:text-brand-300 font-medium transition-colors"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a
-                  href="#connect"
-                  onClick={() => setOpen(false)}
-                  className="mt-2 block text-center py-2.5 rounded-full bg-gradient-to-r from-brand-500 to-accent text-white font-semibold"
-                >
-                  Hire Me
-                </a>
-              </li>
-            </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.nav>
+        <div id="nav-links" className={open ? 'nav-links open' : 'nav-links'}>
+          {LINKS.map(({ label, id }) => (
+            <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}
+              onClick={() => setOpen(false)}>
+              {label}
+              {active === id && <motion.span className="underline-mark" layoutId="active-link" />}
+            </a>
+          ))}
+        </div>
+        <a className="button talk" href="#connect" onClick={() => setOpen(false)}>
+          Let’s talk <FiArrowUpRight />
+        </a>
+      </nav>
+      <motion.div aria-hidden="true" className="scroll-progress" style={{ scaleX: progress }} />
+    </header>
   )
 }
